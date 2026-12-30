@@ -848,7 +848,8 @@ $("logoutAdminButton")?.addEventListener("click", async () => {
 $("createTestForm")?.addEventListener("submit", async e => {
   e.preventDefault();
   const button = $("createTestButton");
-  if (!confirm("Оё маълумоти санҷиш ва 1 савол дуруст пур карда шудаанд?")) return;
+  const questionCount = $("questionEditor").children.length;
+  if (!confirm(`Оё маълумоти санҷиш ва ${questionCount} савол дуруст пур карда шудаанд?`)) return;
 
   button.disabled = true;
   $("adminMessage").textContent = "Санҷиш ва саволҳо сохта мешаванд. Лутфан саҳифаро напӯшед...";
@@ -877,7 +878,8 @@ $("createTestForm")?.addEventListener("submit", async e => {
     if (!cards.length) throw new Error("Ҳадди ақал 1 савол ворид кунед.");
     for (let i = 0; i < cards.length; i++) {
       const card = cards[i];
-      const subject = card.querySelector(".q-subject").value;
+      const rawSubject = card.querySelector(".q-subject").value;
+      const subject = rawSubject === "English" ? "Англисӣ" : rawSubject;
       const questionText = card.querySelector(".q-text").value.trim();
       const optionInputs = Array.from(card.querySelectorAll(".q-option"));
       const options = optionInputs.map(x => x.value.trim());
@@ -998,53 +1000,3 @@ $("startTestButton")?.addEventListener("click", async () => {
 $("finishTestButton")?.addEventListener("click", async () => {
   if (!confirm("Санҷиш барои ҳамаи иштирокчиён анҷом дода мешавад. Ин амалро баргардондан мумкин нест. Давом диҳем?")) return;
   $("adminMessage").textContent = "Санҷиш анҷом дода мешавад...";
-  const { data, error } = await db.rpc("finish_active_test");
-  if (error) {
-    $("adminMessage").textContent = errorText(error);
-  } else {
-    $("adminMessage").textContent = "Санҷиш анҷом ёфт.";
-    await loadParticipants();
-  }
-});
-
-$("loadAdminResultsButton")?.addEventListener("click", async () => {
-  $("adminResultsBox").textContent = "Натиҷаҳо бор мешаванд...";
-  try {
-    const { data, error } = await db.rpc("get_test_results");
-    if (error) throw error;
-    const rows = data || [];
-    if (!rows.length) {
-      $("adminResultsBox").textContent = "Натиҷаҳои анҷомёфта ҳоло дастрас нестанд.";
-      return;
-    }
-    const table = document.createElement("table");
-    const head = document.createElement("tr");
-    ["Ному насаб","Хол","Ҳолат","Сабаби хориҷкунӣ"].forEach(v => {
-      const th = document.createElement("th");
-      th.textContent = v;
-      head.appendChild(th);
-    });
-    table.appendChild(head);
-    rows.forEach(row => {
-      const tr = document.createElement("tr");
-      [row.full_name || "—", (row.score ?? 0) + " / " + (row.max_score ?? 1),
-       row.status === "excluded" ? "Аз санҷиш хориҷ карда шуд" : "Супорида шуд",
-       row.exclusion_reason || "—"].forEach(v => {
-        const td = document.createElement("td");
-        td.textContent = String(v);
-        tr.appendChild(td);
-      });
-      table.appendChild(tr);
-    });
-    $("adminResultsBox").replaceChildren(table);
-  } catch (error) {
-    $("adminResultsBox").textContent = errorText(error);
-  }
-});
-
-// -----------------------------------------------------
-
-resumeSession();
-</script>
-</body>
-</html>
